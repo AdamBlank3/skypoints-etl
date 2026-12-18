@@ -524,3 +524,29 @@ Remaining engineering work:
 Source code, SQL scripts, tests, and project documentation are maintained in the public GitHub repository:
 
 https://github.com/AdamBlank3/skypoints-etl
+
+## Latest-Record-Wins and Member Migration
+
+### Overview
+
+The pipeline supports member migration between countries. When multiple valid records exist for the same member across countries, only the latest received record is retained in the country target tables.
+
+### Current identity and ordering rules
+
+- Provisional member identity: `MEMBER_ID` + normalized `MEMBER_NAME` (`UPPER(TRIM(MEMBER_NAME))`).
+- Latest record selection: `INGESTED_AT DESC`, with `RAW_ID DESC` as a tie-breaker.
+- The latest-record logic is implemented in `STAGING.MEMBER_LATEST_VW`.
+- `sql/13_member_migration_routing.sql` removes superseded country assignments and routes the winning record to the appropriate country table within a transaction.
+
+### Execution order
+
+1. Run `sql/12_member_latest_view.sql`.
+2. Run `sql/13_member_migration_routing.sql`.
+
+The original `sql/07_country_routing.sql` is the initial country-routing implementation. Do not rerun it after the migration-routing script, because it reads directly from staging and can reintroduce superseded assignments.
+
+### Important assumptions and production considerations
+
+The source data does not currently provide a populated global member identifier or authoritative source-update timestamp. Therefore, the current implementation uses a provisional composite identity and ingestion timestamp.
+
+`INGESTED_AT` represents when a record was received, not necessarily when the source system last changed it. A production implementation should use a reliable global member identifier and source-system update timestamp to determine identity and record precedence accurately.
