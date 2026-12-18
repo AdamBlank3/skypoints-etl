@@ -10,9 +10,12 @@ USE SCHEMA STAGING;
 --
 -- Checks:
 -- 1. Mandatory fields
--- 2. Unique transaction ID
+-- 2. Duplicate transaction IDs
 -- 3. Non-negative miles
 -- 4. Valid transaction/feed date relationship
+--
+-- Duplicate transaction IDs are checked across all staging
+-- records, including records within the same JSON document.
 --
 -- Business STATUS is not changed by data validation.
 -- ============================================================
@@ -25,8 +28,11 @@ USING (
 
         SELECT
             *,
-            COUNT_IF(TXN_ID IS NOT NULL) OVER (
-                PARTITION BY TXN_ID
+            COUNT_IF(
+                TXN_ID IS NOT NULL
+                AND TRIM(TXN_ID) <> ''
+            ) OVER (
+                PARTITION BY UPPER(TRIM(TXN_ID))
             ) AS TXN_ID_COUNT
 
         FROM STAGING.REDEMPTION_STG
@@ -64,6 +70,7 @@ USING (
 
                         IFF(
                             TXN_ID IS NOT NULL
+                            AND TRIM(TXN_ID) <> ''
                             AND TXN_ID_COUNT > 1,
                             'Duplicate Transaction ID',
                             NULL

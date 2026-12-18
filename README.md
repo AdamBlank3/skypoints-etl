@@ -370,6 +370,22 @@ For example:
 
 These fields represent different concepts.
 
+### Redemption Pipeline Hardening
+
+The redemption transformation includes additional safeguards for data quality and repeatable processing.
+
+- **Source array index tracking:** Each flattened transaction retains its original JSON array position.
+- **Duplicate preservation:** Duplicate transaction IDs are not silently discarded during transformation.
+- **Duplicate validation:** All occurrences of duplicate transaction IDs are marked REJECTED.
+- **Change-aware MERGE:** Existing staging records are updated only when source transaction attributes change.
+- **Validation status preservation:** Unchanged records retain their previous validation status. Changed records are reset to PENDING for revalidation.
+- **Idempotency:** Repeated processing of unchanged source documents does not create additional staging records.
+
+These behaviors were verified using the supplied sample transactions and a separate synthetic duplicate-transaction test.
+
+- **Uniqueness assumption:** Transaction IDs are assumed to be globally unique across all redemption feeds.
+- **Source ordering assumption:** The source array index is used to identify each transaction within a raw document; the array ordering must remain stable for that document.
+
 ### Joining Redemption Transactions to Members
 
 The unified member view provides a common access point for all country-specific member tables.
