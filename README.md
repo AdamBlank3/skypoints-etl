@@ -68,7 +68,7 @@ The solution is designed with scalability, data quality, traceability, and repea
 ```text
 Incubyte/
 ├── data/
-│   ├── raw/                       # Source files and generated JSONL
+│   ├── raw/             # Source files and generated JSONL
 │   └── samples/
 │       └── members_sample.txt
 │
@@ -311,6 +311,18 @@ Validated records are routed according to their normalized country code.
 The routing process uses SQL MERGE operations to support repeatable processing.
 
 `RAW_ID` is used as the source-record lineage key.
+
+### Change-Aware MERGE Processing
+
+The country-routing MERGE operations use null-safe comparisons to detect changes in source attributes.
+
+- **Conditional updates:** Existing target records are updated only when one or more source attributes change.
+- **Timestamp preservation:** CREATED_AT remains unchanged for existing records.
+- **Accurate update tracking:** UPDATED_AT is refreshed only when an actual source-data change occurs.
+- **Idempotent processing:** Reprocessing unchanged staging records results in zero inserts and zero updates.
+- **Source lineage:** RAW_ID remains the merge key for identifying individual source records.
+
+The implementation was tested by rerunning the routing process with unchanged data and by temporarily changing a member's tier code. Both scenarios produced the expected results.
 
 ### Latest Record Wins: Design Limitation
 
